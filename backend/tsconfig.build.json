@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "noEmitOnError": true
+  },
+  "exclude": ["node_modules", "dist"]
+}
+

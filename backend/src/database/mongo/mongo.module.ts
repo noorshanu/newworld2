@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { env } from '@common/config/env';
+import { env } from '../../common/config/env';
 
 @Module({
   imports: [

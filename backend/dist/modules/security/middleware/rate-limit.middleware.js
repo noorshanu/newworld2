@@ -8,21 +8,29 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
-var __param = (this && this.__param) || function (paramIndex, decorator) {
-    return function (target, key) { decorator(target, key, paramIndex); }
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RateLimitMiddleware = void 0;
 const common_1 = require("@nestjs/common");
-const redis_module_1 = require("../../../database/redis/redis.module");
 const env_1 = require("../../../common/config/env");
 const security_validations_1 = require("../validations/security.validations");
 const security_service_1 = require("../service/security.service");
 const security_event_schema_1 = require("../../../database/schemas/security-event.schema");
+/** Process-local sliding window counters (no Redis). */
+const buckets = new Map();
 let RateLimitMiddleware = class RateLimitMiddleware {
-    constructor(redis, securityService) {
-        this.redis = redis;
+    constructor(securityService) {
         this.securityService = securityService;
+    }
+    increment(key, windowSeconds) {
+        const now = Date.now();
+        const windowMs = windowSeconds * 1000;
+        let b = buckets.get(key);
+        if (!b || now >= b.resetAtMs) {
+            b = { count: 0, resetAtMs: now + windowMs };
+            buckets.set(key, b);
+        }
+        b.count += 1;
+        return b.count;
     }
     async use(req, res, next) {
         try {
@@ -41,8 +49,7 @@ let RateLimitMiddleware = class RateLimitMiddleware {
             const email = isLogin ? String(req.body?.email ?? '') : '';
             const emailKey = email ? `:${email.toLowerCase()}` : '';
             const ruleKey = `rl:auth:${isRegister ? 'register' : 'login'}:${ip}${emailKey}`;
-            const count = await this.redis.incr(ruleKey);
-            await this.redis.expire(ruleKey, windowSeconds);
+            const count = this.increment(ruleKey, windowSeconds);
             if (count > limit) {
                 await this.securityService.logEvent({
                     type: security_event_schema_1.SecurityEventType.RATE_LIMITED,
@@ -61,7 +68,9 @@ let RateLimitMiddleware = class RateLimitMiddleware {
             return next();
         }
         catch (err) {
-            // If rate limiter fails (Redis down), fail open rather than taking down auth.
+            if (err instanceof common_1.HttpException) {
+                throw err;
+            }
             return next();
         }
     }
@@ -69,7 +78,6 @@ let RateLimitMiddleware = class RateLimitMiddleware {
 exports.RateLimitMiddleware = RateLimitMiddleware;
 exports.RateLimitMiddleware = RateLimitMiddleware = __decorate([
     (0, common_1.Injectable)(),
-    __param(0, (0, common_1.Inject)(redis_module_1.REDIS_CLIENT)),
-    __metadata("design:paramtypes", [Function, security_service_1.SecurityService])
+    __metadata("design:paramtypes", [security_service_1.SecurityService])
 ], RateLimitMiddleware);
 //# sourceMappingURL=rate-limit.middleware.js.map

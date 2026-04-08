@@ -1,24 +1,35 @@
 import {
-  Inject,
   Injectable,
   HttpException,
   HttpStatus,
   NestMiddleware,
 } from '@nestjs/common';
 import { NextFunction, Request, Response } from 'express';
-import { REDIS_CLIENT } from '@database/redis/redis.module';
-import type Redis from 'ioredis';
 import { env } from '@common/config/env';
 import { normalizeIp } from '@modules/security/validations/security.validations';
 import { SecurityService } from '@modules/security/service/security.service';
 import { SecurityEventType } from '@database/schemas/security-event.schema';
 
+type Bucket = { count: number; resetAtMs: number };
+
+/** Process-local sliding window counters (no Redis). */
+const buckets = new Map<string, Bucket>();
+
 @Injectable()
 export class RateLimitMiddleware implements NestMiddleware {
-  constructor(
-    @Inject(REDIS_CLIENT) private readonly redis: Redis,
-    private readonly securityService: SecurityService,
-  ) {}
+  constructor(private readonly securityService: SecurityService) {}
+
+  private increment(key: string, windowSeconds: number): number {
+    const now = Date.now();
+    const windowMs = windowSeconds * 1000;
+    let b = buckets.get(key);
+    if (!b || now >= b.resetAtMs) {
+      b = { count: 0, resetAtMs: now + windowMs };
+      buckets.set(key, b);
+    }
+    b.count += 1;
+    return b.count;
+  }
 
   async use(req: Request, res: Response, next: NextFunction) {
     try {
@@ -43,8 +54,7 @@ export class RateLimitMiddleware implements NestMiddleware {
 
       const ruleKey = `rl:auth:${isRegister ? 'register' : 'login'}:${ip}${emailKey}`;
 
-      const count = await this.redis.incr(ruleKey);
-      await this.redis.expire(ruleKey, windowSeconds);
+      const count = this.increment(ruleKey, windowSeconds);
 
       if (count > limit) {
         await this.securityService.logEvent({
@@ -68,9 +78,10 @@ export class RateLimitMiddleware implements NestMiddleware {
 
       return next();
     } catch (err) {
-      // If rate limiter fails (Redis down), fail open rather than taking down auth.
+      if (err instanceof HttpException) {
+        throw err;
+      }
       return next();
     }
   }
 }
-

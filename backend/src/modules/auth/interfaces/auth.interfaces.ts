@@ -6,6 +6,7 @@ export interface JwtAccessPayload {
   sid: string; // auth device session id
   jti: string;
   deviceId?: string;
+  isAdmin?: boolean;
 }
 
 export interface JwtRefreshPayload {
@@ -32,9 +33,11 @@ export interface PublicUserProfile {
   id: string;
   email: string;
   username?: string;
+  displayName?: string;
   avatarUrl?: string;
   status: string;
   referralCode?: string;
+  isAdmin?: boolean;
 }
 
 export type UserId = Types.ObjectId | string;

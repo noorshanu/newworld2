@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GetWalletBalanceDto = void 0;
+exports.CreateCustodialWalletDto = exports.GetWalletBalanceDto = void 0;
 const class_validator_1 = require("class-validator");
 class GetWalletBalanceDto {
 }
@@ -19,4 +19,11 @@ __decorate([
     (0, class_validator_1.IsIn)(['USDT', 'BTC', 'ETH', 'LDP']),
     __metadata("design:type", String)
 ], GetWalletBalanceDto.prototype, "asset", void 0);
+class CreateCustodialWalletDto {
+}
+exports.CreateCustodialWalletDto = CreateCustodialWalletDto;
+__decorate([
+    (0, class_validator_1.IsIn)(['evm', 'solana']),
+    __metadata("design:type", String)
+], CreateCustodialWalletDto.prototype, "chain", void 0);
 //# sourceMappingURL=wallet.dto.js.map

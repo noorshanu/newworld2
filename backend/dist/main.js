@@ -10,8 +10,16 @@ const app_module_1 = require("./app.module");
 const env_1 = require("./common/config/env");
 const http_exception_filter_1 = require("./common/filters/http-exception.filter");
 const request_logging_interceptor_1 = require("./common/interceptors/request-logging.interceptor");
+// Use UTC process timezone to avoid locale-dependent drift in logs/date rendering.
+process.env.TZ = 'UTC';
 async function bootstrap() {
-    const app = await core_1.NestFactory.create(app_module_1.AppModule, { logger: new common_1.Logger() });
+    const verboseBoot = process.env.NEST_DEBUG === '1';
+    const logLevels = verboseBoot
+        ? ['error', 'warn', 'log', 'debug', 'verbose']
+        : ['error', 'warn'];
+    const app = await core_1.NestFactory.create(app_module_1.AppModule, {
+        logger: logLevels,
+    });
     // Express-specific setting; Nest typing may not expose `set()` on INestApplication.
     app.set?.('trust proxy', 1);
     app.enableCors({
@@ -28,7 +36,13 @@ async function bootstrap() {
     app.useGlobalInterceptors(new request_logging_interceptor_1.RequestLoggingInterceptor());
     app.enableShutdownHooks();
     await app.listen(env_1.env.PORT);
-    common_1.Logger.log(`NEWWORLDCHAT V3 backend listening on port ${env_1.env.PORT}`);
+    if (verboseBoot) {
+        common_1.Logger.log(`API ready · http://localhost:${env_1.env.PORT}`);
+    }
+    else {
+        // One line; Nest `log` level is off in quiet mode (no route-map spam).
+        console.log(`API · http://localhost:${env_1.env.PORT}`);
+    }
 }
 bootstrap();
 //# sourceMappingURL=main.js.map

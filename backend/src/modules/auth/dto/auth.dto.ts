@@ -26,6 +26,11 @@ export class AuthRegisterDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
+  displayName?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(64)
   referralCode?: string;
 }
@@ -51,6 +56,37 @@ export class AuthLoginDto {
   deviceId?: string;
 }
 
+export class AdminSignupDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @Matches(passwordRegex, {
+    message:
+      'Password too weak. Use at least 10 characters including a letter and a number.',
+  })
+  password!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  displayName?: string;
+}
+
+export class AdminLoginDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  password!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  deviceId?: string;
+}
+
 export class AuthRefreshDto {
   @IsString()
   @IsNotEmpty()
@@ -64,9 +100,20 @@ export class AuthLogoutDto {
 }
 
 export class AuthVerifyEmailDto {
+  /** Long token from the verification link (use this or email + otp). */
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
-  token!: string;
+  token?: string;
+
+  /** Same email you registered with; required when using otp. */
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @Matches(/^\d{6}$/, { message: 'otp must be a 6-digit code' })
+  otp?: string;
 }
 
 export class AuthForgotPasswordDto {
@@ -75,9 +122,20 @@ export class AuthForgotPasswordDto {
 }
 
 export class AuthResetPasswordDto {
+  /** From the reset link in email. */
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
-  token!: string;
+  token?: string;
+
+  /** With otp, identifies which account to reset. */
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @Matches(/^\d{6}$/, { message: 'otp must be a 6-digit code' })
+  otp?: string;
 
   @IsString()
   @Matches(passwordRegex)
@@ -93,8 +151,13 @@ export class AuthTokenResponseDto {
     id: string;
     email: string;
     username?: string;
+    displayName?: string;
     status: string;
+    isAdmin?: boolean;
   };
   deviceId?: string;
 }
+
+/** Same tokens as login, plus a short message (used by verify-email). */
+export type AuthVerifyEmailResponseDto = AuthTokenResponseDto & { message: string };
 

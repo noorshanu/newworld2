@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WalletController = void 0;
 const common_1 = require("@nestjs/common");
+const jwt_auth_guard_1 = require("../../../common/auth/jwt-auth.guard");
 const wallet_service_1 = require("../service/wallet.service");
 const wallet_dto_1 = require("../dto/wallet.dto");
 let WalletController = class WalletController {
@@ -25,6 +26,25 @@ let WalletController = class WalletController {
     }
     getAssets() {
         return this.walletService.getAssets();
+    }
+    /** Exchange-style custodial deposit addresses (unique per user). */
+    async custodialOverview(req) {
+        const wallets = await this.walletService.listCustodial(req.user.userId);
+        const treasury = this.walletService.getTreasuryPublic();
+        return {
+            wallets,
+            treasury,
+            explanation: 'Your addresses are for deposits only. The platform treasury is where consolidated funds are settled—similar to an exchange hot wallet. Private keys stay encrypted on the server.',
+        };
+    }
+    async createCustodial(dto, req) {
+        const wallet = await this.walletService.createCustodial(req.user.userId, dto.chain);
+        return {
+            wallet,
+            message: dto.chain === 'evm'
+                ? 'Ethereum-compatible wallet created. Send only supported assets to this address.'
+                : 'Solana wallet created. Send only SOL or supported SPL tokens to this address.',
+        };
     }
 };
 exports.WalletController = WalletController;
@@ -41,6 +61,23 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], WalletController.prototype, "getAssets", null);
+__decorate([
+    (0, common_1.Get)('custodial'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], WalletController.prototype, "custodialOverview", null);
+__decorate([
+    (0, common_1.Post)('custodial'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [wallet_dto_1.CreateCustodialWalletDto, Object]),
+    __metadata("design:returntype", Promise)
+], WalletController.prototype, "createCustodial", null);
 exports.WalletController = WalletController = __decorate([
     (0, common_1.Controller)('wallet'),
     __metadata("design:paramtypes", [wallet_service_1.WalletService])

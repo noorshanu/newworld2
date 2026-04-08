@@ -1,0 +1,6 @@
+{
+  "/(admin)/(others-pages)/mining-management/page": "app/(admin)/(others-pages)/mining-management/page.js",
+  "/(admin)/(others-pages)/staking-management/page": "app/(admin)/(others-pages)/staking-management/page.js",
+  "/(admin)/page": "app/(admin)/page.js",
+  "/(full-width-pages)/(auth)/signin/page": "app/(full-width-pages)/(auth)/signin/page.js"
+}

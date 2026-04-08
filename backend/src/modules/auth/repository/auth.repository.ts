@@ -13,6 +13,10 @@ import {
   AuthDeviceSession,
   AuthDeviceSessionDocument,
 } from '@database/schemas/auth-device-session.schema';
+import {
+  RefreshTokenGrant,
+  RefreshTokenGrantDocument,
+} from '@database/schemas/refresh-token-grant.schema';
 import { User, UserDocument, UserStatus } from '@database/schemas/user.schema';
 
 export type TokenConsumeResult = { userId: Types.ObjectId } | null;
@@ -27,6 +31,8 @@ export class AuthRepository {
     private readonly passwordResetTokenModel: Model<PasswordResetTokenDocument>,
     @InjectModel(AuthDeviceSession.name)
     private readonly authDeviceSessionModel: Model<AuthDeviceSessionDocument>,
+    @InjectModel(RefreshTokenGrant.name)
+    private readonly refreshTokenGrantModel: Model<RefreshTokenGrantDocument>,
   ) {}
 
   async findUserByEmail(email: string): Promise<UserDocument | null> {
@@ -41,16 +47,31 @@ export class AuthRepository {
     email: string;
     passwordHash: string;
     referralCode?: string;
+    displayName?: string;
+    isAdmin?: boolean;
   }): Promise<UserDocument> {
     // Default is PENDING_VERIFICATION until verify-email.
     const created = await this.userModel.create({
       email: params.email,
       password: params.passwordHash,
       referralCode: params.referralCode,
+      displayName: params.displayName,
+      isAdmin: params.isAdmin ?? false,
       status: UserStatus.PENDING_VERIFICATION,
       twoFAEnabled: false,
     });
     return created;
+  }
+
+  async activateUser(params: {
+    userId: Types.ObjectId;
+    emailVerifiedAt?: Date;
+    isAdmin?: boolean;
+  }): Promise<void> {
+    const update: Record<string, unknown> = { status: UserStatus.ACTIVE };
+    if (params.emailVerifiedAt) update.emailVerifiedAt = params.emailVerifiedAt;
+    if (typeof params.isAdmin === 'boolean') update.isAdmin = params.isAdmin;
+    await this.userModel.updateOne({ _id: params.userId }, { $set: update }).exec();
   }
 
   async setEmailVerified(params: {
@@ -66,18 +87,24 @@ export class AuthRepository {
   async createEmailVerificationToken(params: {
     userId: Types.ObjectId;
     tokenHash: string;
+    otpHash: string;
     expiresAt: Date;
   }): Promise<void> {
     await this.emailVerificationTokenModel.create({
       userId: params.userId,
       tokenHash: params.tokenHash,
+      otpHash: params.otpHash,
       expiresAt: params.expiresAt,
     });
   }
 
-  async consumeEmailVerificationToken(tokenHash: string, now: Date): Promise<TokenConsumeResult> {
+  async consumeEmailVerificationByToken(tokenHash: string, now: Date): Promise<TokenConsumeResult> {
     const doc = await this.emailVerificationTokenModel
-      .findOne({ tokenHash, usedAt: { $exists: false }, expiresAt: { $gt: now } })
+      .findOne({
+        tokenHash,
+        usedAt: { $exists: false },
+        expiresAt: { $gt: now },
+      })
       .exec();
 
     if (!doc) return null;
@@ -88,14 +115,41 @@ export class AuthRepository {
     return { userId: doc.userId };
   }
 
+  async consumeEmailVerificationByOtp(params: {
+    email: string;
+    otpHash: string;
+    now: Date;
+  }): Promise<TokenConsumeResult> {
+    const user = await this.userModel.findOne({ email: params.email }).exec();
+    if (!user || user.status !== UserStatus.PENDING_VERIFICATION) return null;
+
+    const doc = await this.emailVerificationTokenModel
+      .findOne({
+        userId: user._id,
+        otpHash: params.otpHash,
+        usedAt: { $exists: false },
+        expiresAt: { $gt: params.now },
+      })
+      .exec();
+
+    if (!doc) return null;
+    await this.emailVerificationTokenModel.updateOne(
+      { _id: doc._id },
+      { $set: { usedAt: params.now } },
+    );
+    return { userId: doc.userId };
+  }
+
   async createPasswordResetToken(params: {
     userId: Types.ObjectId;
     tokenHash: string;
+    otpHash: string;
     expiresAt: Date;
   }): Promise<void> {
     await this.passwordResetTokenModel.create({
       userId: params.userId,
       tokenHash: params.tokenHash,
+      otpHash: params.otpHash,
       expiresAt: params.expiresAt,
     });
   }
@@ -112,6 +166,31 @@ export class AuthRepository {
     await this.passwordResetTokenModel.updateOne(
       { _id: doc._id },
       { $set: { usedAt: now } },
+    );
+    return { userId: doc.userId };
+  }
+
+  async consumePasswordResetByOtp(params: {
+    email: string;
+    otpHash: string;
+    now: Date;
+  }): Promise<TokenConsumeResult> {
+    const user = await this.userModel.findOne({ email: params.email }).exec();
+    if (!user) return null;
+
+    const doc = await this.passwordResetTokenModel
+      .findOne({
+        userId: user._id,
+        otpHash: params.otpHash,
+        usedAt: { $exists: false },
+        expiresAt: { $gt: params.now },
+      })
+      .exec();
+
+    if (!doc) return null;
+    await this.passwordResetTokenModel.updateOne(
+      { _id: doc._id },
+      { $set: { usedAt: params.now } },
     );
     return { userId: doc.userId };
   }
@@ -178,6 +257,34 @@ export class AuthRepository {
       { userId: params.userId, sessionId: params.sessionId },
       { $set: update },
     );
+  }
+
+  async createRefreshTokenGrant(params: {
+    jti: string;
+    userId: Types.ObjectId;
+    sid: string;
+    deviceId?: string;
+    ttlSeconds: number;
+  }): Promise<void> {
+    const expiresAt = new Date(Date.now() + params.ttlSeconds * 1000);
+    await this.refreshTokenGrantModel.create({
+      jti: params.jti,
+      userId: params.userId,
+      sid: params.sid,
+      deviceId: params.deviceId,
+      expiresAt,
+    });
+  }
+
+  async findRefreshTokenGrant(jti: string): Promise<RefreshTokenGrantDocument | null> {
+    const now = new Date();
+    return this.refreshTokenGrantModel
+      .findOne({ jti, expiresAt: { $gt: now } })
+      .exec();
+  }
+
+  async deleteRefreshTokenGrant(jti: string): Promise<void> {
+    await this.refreshTokenGrantModel.deleteOne({ jti }).exec();
   }
 }
 

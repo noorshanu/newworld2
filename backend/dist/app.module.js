@@ -9,12 +9,15 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
 const mongo_module_1 = require("./database/mongo/mongo.module");
-const redis_module_1 = require("./database/redis/redis.module");
 const auth_module_1 = require("./modules/auth/auth.module");
 const user_module_1 = require("./modules/user/user.module");
 const wallet_module_1 = require("./modules/wallet/wallet.module");
 const ledger_module_1 = require("./modules/ledger/ledger.module");
 const security_module_1 = require("./modules/security/security.module");
+const chat_module_1 = require("./modules/chat/chat.module");
+const mining_module_1 = require("./modules/mining/mining.module");
+const staking_module_1 = require("./modules/staking/staking.module");
+const admin_module_1 = require("./modules/admin/admin.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -22,10 +25,13 @@ exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
             mongo_module_1.MongoModule,
-            redis_module_1.RedisModule,
             security_module_1.SecurityModule,
             auth_module_1.AuthModule,
+            chat_module_1.ChatModule,
+            admin_module_1.AdminModule,
             user_module_1.UserModule,
+            mining_module_1.MiningModule,
+            staking_module_1.StakingModule,
             wallet_module_1.WalletModule,
             ledger_module_1.LedgerModule,
         ],

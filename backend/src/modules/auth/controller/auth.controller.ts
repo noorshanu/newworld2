@@ -2,6 +2,8 @@ import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthService } from '@modules/auth/service/auth.service';
 import {
+  AdminLoginDto,
+  AdminSignupDto,
   AuthForgotPasswordDto,
   AuthLoginDto,
   AuthLogoutDto,
@@ -10,6 +12,7 @@ import {
   AuthResetPasswordDto,
   AuthTokenResponseDto,
   AuthVerifyEmailDto,
+  AuthVerifyEmailResponseDto,
 } from '@modules/auth/dto/auth.dto';
 import { DeviceContext } from '@modules/auth/interfaces/auth.interfaces';
 
@@ -39,6 +42,18 @@ export class AuthController {
     return this.authService.login(dto, getDeviceContext(req));
   }
 
+  @Post('admin/signup')
+  @HttpCode(201)
+  adminSignup(@Body() dto: AdminSignupDto, @Req() req: Request): Promise<AuthTokenResponseDto> {
+    return this.authService.adminSignup(dto, getDeviceContext(req));
+  }
+
+  @Post('admin/login')
+  @HttpCode(200)
+  adminLogin(@Body() dto: AdminLoginDto, @Req() req: Request): Promise<AuthTokenResponseDto> {
+    return this.authService.adminLogin(dto, getDeviceContext(req));
+  }
+
   @Post('logout')
   @HttpCode(200)
   logout(@Body() dto: AuthLogoutDto, @Req() req: Request) {
@@ -52,8 +67,11 @@ export class AuthController {
 
   @Post('verify-email')
   @HttpCode(200)
-  verifyEmail(@Body() dto: AuthVerifyEmailDto) {
-    return this.authService.verifyEmail(dto);
+  verifyEmail(
+    @Body() dto: AuthVerifyEmailDto,
+    @Req() req: Request,
+  ): Promise<AuthVerifyEmailResponseDto> {
+    return this.authService.verifyEmail(dto, getDeviceContext(req));
   }
 
   @Post('forgot-password')

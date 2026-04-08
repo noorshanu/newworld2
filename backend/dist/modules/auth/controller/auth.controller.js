@@ -36,14 +36,20 @@ let AuthController = class AuthController {
     async login(dto, req) {
         return this.authService.login(dto, getDeviceContext(req));
     }
+    adminSignup(dto, req) {
+        return this.authService.adminSignup(dto, getDeviceContext(req));
+    }
+    adminLogin(dto, req) {
+        return this.authService.adminLogin(dto, getDeviceContext(req));
+    }
     logout(dto, req) {
         return this.authService.logout(dto, getDeviceContext(req));
     }
     async refresh(dto, req) {
         return this.authService.refresh(dto, getDeviceContext(req));
     }
-    verifyEmail(dto) {
-        return this.authService.verifyEmail(dto);
+    verifyEmail(dto, req) {
+        return this.authService.verifyEmail(dto, getDeviceContext(req));
     }
     forgotPassword(dto) {
         return this.authService.forgotPassword(dto);
@@ -71,6 +77,24 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "login", null);
 __decorate([
+    (0, common_1.Post)('admin/signup'),
+    (0, common_1.HttpCode)(201),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [auth_dto_1.AdminSignupDto, Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "adminSignup", null);
+__decorate([
+    (0, common_1.Post)('admin/login'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [auth_dto_1.AdminLoginDto, Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "adminLogin", null);
+__decorate([
     (0, common_1.Post)('logout'),
     (0, common_1.HttpCode)(200),
     __param(0, (0, common_1.Body)()),
@@ -91,9 +115,10 @@ __decorate([
     (0, common_1.Post)('verify-email'),
     (0, common_1.HttpCode)(200),
     __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [auth_dto_1.AuthVerifyEmailDto]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:paramtypes", [auth_dto_1.AuthVerifyEmailDto, Object]),
+    __metadata("design:returntype", Promise)
 ], AuthController.prototype, "verifyEmail", null);
 __decorate([
     (0, common_1.Post)('forgot-password'),

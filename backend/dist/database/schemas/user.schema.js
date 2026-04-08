@@ -66,6 +66,14 @@ __decorate([
     __metadata("design:type", String)
 ], User.prototype, "avatarUrl", void 0);
 __decorate([
+    (0, mongoose_1.Prop)({ type: String, required: false, trim: true }),
+    __metadata("design:type", String)
+], User.prototype, "displayName", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: Boolean, required: true, default: false, index: true }),
+    __metadata("design:type", Boolean)
+], User.prototype, "isAdmin", void 0);
+__decorate([
     (0, mongoose_1.Prop)({ type: Date, required: false }),
     __metadata("design:type", Date)
 ], User.prototype, "emailVerifiedAt", void 0);
@@ -77,6 +85,40 @@ __decorate([
     (0, mongoose_1.Prop)({ type: String, required: false }),
     __metadata("design:type", String)
 ], User.prototype, "twoFASecretEncrypted", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({
+        type: {
+            balance: { type: Number, required: true, default: 0 },
+            tokenBalances: {
+                type: {
+                    NWC: { type: Number, required: true, default: 0 },
+                    USDC: { type: Number, required: true, default: 0 },
+                    BTC: { type: Number, required: true, default: 0 },
+                },
+                required: true,
+                default: () => ({ NWC: 0, USDC: 0, BTC: 0 }),
+            },
+            ldpBalance: { type: Number, required: true, default: 0 },
+            tapCount: { type: Number, required: true, default: 0 },
+            ownedTier: { type: Number, required: true, default: 0 },
+            purchasedBoosterIds: { type: [String], required: true, default: [] },
+            activeBoosterId: { type: String, required: false },
+            activeBoosterExpiresAt: { type: Date, required: false },
+            updatedAt: { type: Date, required: true, default: () => new Date() },
+        },
+        required: true,
+        default: () => ({
+            balance: 0,
+            tokenBalances: { NWC: 0, USDC: 0, BTC: 0 },
+            ldpBalance: 0,
+            tapCount: 0,
+            ownedTier: 0,
+            purchasedBoosterIds: [],
+            updatedAt: new Date(),
+        }),
+    }),
+    __metadata("design:type", Object)
+], User.prototype, "mining", void 0);
 exports.User = User = __decorate([
     (0, mongoose_1.Schema)({ timestamps: { createdAt: true, updatedAt: false } })
 ], User);

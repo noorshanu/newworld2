@@ -8,3 +8,7 @@ export class GetWalletBalanceDto {
   asset?: WalletAsset;
 }
 
+export class CreateCustodialWalletDto {
+  @IsIn(['evm', 'solana'])
+  chain!: 'evm' | 'solana';
+}

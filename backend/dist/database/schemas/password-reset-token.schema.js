@@ -24,6 +24,10 @@ __decorate([
     __metadata("design:type", String)
 ], PasswordResetToken.prototype, "tokenHash", void 0);
 __decorate([
+    (0, mongoose_1.Prop)({ type: String, required: true, index: true }),
+    __metadata("design:type", String)
+], PasswordResetToken.prototype, "otpHash", void 0);
+__decorate([
     (0, mongoose_1.Prop)({ type: Date, required: true, index: true }),
     __metadata("design:type", Date)
 ], PasswordResetToken.prototype, "expiresAt", void 0);

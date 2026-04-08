@@ -5,45 +5,65 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
-var HttpExceptionFilter_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.HttpExceptionFilter = void 0;
 const common_1 = require("@nestjs/common");
-let HttpExceptionFilter = HttpExceptionFilter_1 = class HttpExceptionFilter {
+const http_error_format_1 = require("../utils/http-error-format");
+let HttpExceptionFilter = class HttpExceptionFilter {
     constructor() {
-        this.logger = new common_1.Logger(HttpExceptionFilter_1.name);
+        this.logger = new common_1.Logger('HTTP');
     }
     catch(exception, host) {
         const ctx = host.switchToHttp();
         const response = ctx.getResponse();
         const request = ctx.getRequest();
         const timestamp = new Date().toISOString();
+        const path = (0, http_error_format_1.requestPath)(request);
+        const method = request.method;
+        const rid = (0, http_error_format_1.shortRequestId)(request);
+        const ridTag = rid ? `[${rid}] ` : '';
         if (exception instanceof common_1.HttpException) {
             const status = exception.getStatus();
-            const res = exception.getResponse();
-            const message = typeof res === 'string'
-                ? res
-                : res?.message ?? exception.message;
-            this.logger.warn(`HTTP ${status} ${request.method} ${request.url} - ${JSON.stringify(message)}`);
-            response.status(status).json({
+            const error = (0, http_error_format_1.httpStatusLabel)(status);
+            const { message, details } = (0, http_error_format_1.parseHttpException)(exception);
+            const logMsg = `${ridTag}${status} ${method} ${path} — ${error}: ${message}`;
+            if (status === common_1.HttpStatus.UNAUTHORIZED) {
+                this.logger.debug(logMsg);
+            }
+            else if (status >= common_1.HttpStatus.INTERNAL_SERVER_ERROR) {
+                this.logger.error(logMsg);
+            }
+            else {
+                this.logger.warn(logMsg);
+            }
+            const body = {
                 statusCode: status,
-                timestamp,
-                path: request.url,
+                error,
                 message,
-            });
+                path,
+                timestamp,
+            };
+            if (details?.length)
+                body.details = details;
+            if (request.requestId)
+                body.requestId = request.requestId;
+            response.status(status).json(body);
             return;
         }
-        this.logger.error(`Unhandled exception for ${request.method} ${request.url}: ${String(exception?.message ?? exception)}`, exception instanceof Error ? exception.stack : undefined);
+        const err = exception instanceof Error ? exception : new Error(String(exception));
+        this.logger.error(`${ridTag}500 ${method} ${path} — Unhandled: ${err.message}`, err.stack);
         response.status(common_1.HttpStatus.INTERNAL_SERVER_ERROR).json({
             statusCode: common_1.HttpStatus.INTERNAL_SERVER_ERROR,
+            error: (0, http_error_format_1.httpStatusLabel)(common_1.HttpStatus.INTERNAL_SERVER_ERROR),
+            message: 'An unexpected error occurred.',
+            path,
             timestamp,
-            path: request.url,
-            message: 'Internal server error',
+            ...(request.requestId ? { requestId: request.requestId } : {}),
         });
     }
 };
 exports.HttpExceptionFilter = HttpExceptionFilter;
-exports.HttpExceptionFilter = HttpExceptionFilter = HttpExceptionFilter_1 = __decorate([
+exports.HttpExceptionFilter = HttpExceptionFilter = __decorate([
     (0, common_1.Catch)()
 ], HttpExceptionFilter);
 //# sourceMappingURL=http-exception.filter.js.map

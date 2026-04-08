@@ -9,6 +9,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthModule = void 0;
 const common_1 = require("@nestjs/common");
 const mongoose_1 = require("@nestjs/mongoose");
+const passport_1 = require("@nestjs/passport");
+const jwt_auth_guard_1 = require("../../common/auth/jwt-auth.guard");
+const jwt_strategy_1 = require("../../common/auth/jwt.strategy");
 const security_module_1 = require("../security/security.module");
 const auth_controller_1 = require("./controller/auth.controller");
 const auth_repository_1 = require("./repository/auth.repository");
@@ -18,6 +21,7 @@ const user_schema_1 = require("../../database/schemas/user.schema");
 const email_verification_token_schema_1 = require("../../database/schemas/email-verification-token.schema");
 const password_reset_token_schema_1 = require("../../database/schemas/password-reset-token.schema");
 const auth_device_session_schema_1 = require("../../database/schemas/auth-device-session.schema");
+const refresh_token_grant_schema_1 = require("../../database/schemas/refresh-token-grant.schema");
 let AuthModule = class AuthModule {
 };
 exports.AuthModule = AuthModule;
@@ -25,6 +29,7 @@ exports.AuthModule = AuthModule = __decorate([
     (0, common_1.Module)({
         imports: [
             security_module_1.SecurityModule,
+            passport_1.PassportModule.register({ defaultStrategy: 'jwt' }),
             mongoose_1.MongooseModule.forFeature([
                 { name: user_schema_1.User.name, schema: user_schema_1.UserSchema },
                 {
@@ -36,11 +41,12 @@ exports.AuthModule = AuthModule = __decorate([
                     schema: password_reset_token_schema_1.PasswordResetTokenSchema,
                 },
                 { name: auth_device_session_schema_1.AuthDeviceSession.name, schema: auth_device_session_schema_1.AuthDeviceSessionSchema },
+                { name: refresh_token_grant_schema_1.RefreshTokenGrant.name, schema: refresh_token_grant_schema_1.RefreshTokenGrantSchema },
             ]),
         ],
         controllers: [auth_controller_1.AuthController],
-        providers: [auth_repository_1.AuthRepository, auth_service_1.AuthService, email_service_1.EmailService],
-        exports: [auth_service_1.AuthService],
+        providers: [auth_repository_1.AuthRepository, auth_service_1.AuthService, email_service_1.EmailService, jwt_strategy_1.JwtAuthStrategy, jwt_auth_guard_1.JwtAuthGuard],
+        exports: [auth_service_1.AuthService, passport_1.PassportModule, jwt_auth_guard_1.JwtAuthGuard],
     })
 ], AuthModule);
 //# sourceMappingURL=auth.module.js.map
